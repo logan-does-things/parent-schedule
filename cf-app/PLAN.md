@@ -58,7 +58,30 @@ Written so that work can pick up from here in a later session.
 3. Copy the app into `cf-app/index.html` and swap the sync layer for the API.
 4. Same-origin calendar proxy.
 5. Setup guide in the README: Pages project, R2 bucket + binding, Access app + policy.
-6. Additional feature: TBD (see below).
+6. Excel export for custody documentation (see below).
+
+## Feature: Excel export for custody documentation
+
+Goal: a friend can hand a clean spreadsheet to a lawyer or mediator without any fiddling.
+
+- **Real `.xlsx` file**, not CSV, so it opens with formatting, multiple sheets and proper
+  dates. It's built in the browser with no library: an xlsx is a zip of XML files, so a
+  small hand-written zip writer (stored entries + CRC32) is enough. That keeps the
+  no-dependencies rule.
+- **Where:** Data Tools (cog) → "Export to Excel", next to "Export local backup".
+- **Date range picker.** Defaults to the calendar begin date (or the earliest data) through today.
+- **Sheet 1, "Custody log":** one row for **every** day in the range, not just marked days,
+  so gaps are visible.
+  Columns: Date, Weekday, With child (Yes/No), Time off, Events (with times, one cell).
+- **Sheet 2, "Monthly summary":** Month, Days with child, Days in month (within range), %.
+  Plus a totals row.
+- **Header block:** date range and an "Exported on" timestamp, so each printout is
+  self-describing.
+- Subscribed iCal events and birthdays are **excluded** (not custody-relevant).
+- **Build it in the current app first** (`/index.html`) so it can be used and tested now.
+  `cf-app/index.html` is copied from it and inherits the feature.
+- Possible later addition: a per-day note field (handoff time, who did pickup, issues).
+  Custody records often want that, but the app doesn't store it today.
 
 ## Cloudflare dashboard steps (I do these; Claude can't reach my account)
 
@@ -70,7 +93,6 @@ Written so that work can pick up from here in a later session.
 
 ## Open items
 
-- Additional feature: to be described.
 - Does `.pages.dev` + Access login work inside an iOS standalone PWA? (Step 1 answers this.)
 - `cf-app/` will also be served by GitHub Pages as static files, where it won't work.
   That's harmless, but maybe add a note or a redirect.
