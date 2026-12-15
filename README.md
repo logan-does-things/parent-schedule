@@ -136,7 +136,7 @@ Hamburger menu → **Birthdays**. These are stored as `MM-DD` (no year), so they
 
 Hamburger menu → **Subscribed calendars**. Add an iCal `.ics` URL — school district calendars, sports schedules, holidays. Events from subscriptions show as grey dots in month view and are read-only (you can't edit or delete them; remove the whole subscription if you don't want them).
 
-Many calendar feeds block direct browser fetches due to CORS. There's a per-subscription toggle to route through `corsproxy.io` if a feed doesn't load directly.
+Many calendar feeds block direct browser fetches due to CORS. There's one global **Use CORS proxy** toggle (top of the Subscribed calendars screen) — not per-subscription. When it's on and a direct fetch fails, the app retries through my own self-hosted Cloudflare Worker proxy. The source is in [`cal-proxy/worker.js`](cal-proxy/worker.js).
 
 ### Time off (PTO)
 
@@ -268,13 +268,26 @@ There's no timestamp-based conflict resolution. Last-write-wins on a per-key bas
 
 **iOS PWA isolation.** A "Add to Home Screen" app on iOS gets its own localStorage separate from Safari. If you use both, configure sync on both or they won't share data.
 
-**iCal CORS.** Many calendar feeds don't include CORS headers. The app has a per-subscription proxy toggle (`corsproxy.io`) for these. The proxy sees the iCal URL but not your data — fine for public school calendars, but consider whether you're OK with that for any feed you add.
+**iCal CORS.** Many calendar feeds don't include CORS headers. The app has a global proxy toggle for these. The proxy is my own Cloudflare Worker, locked to my GitHub Pages origin — it rejects requests from anywhere else, only fetches HTTPS, and only passes back bodies that are actually iCal. Feed URLs go to my own Cloudflare account, not a third party. The proxy sees the iCal URL but never your schedule data. If you fork this, the Worker won't serve your origin — see [Running your own proxy](#running-your-own-proxy).
 
 **No undo button in-app.** Deletions are immediate. If you delete a year's worth of data, the local copy is gone and the next push wipes the remote. Recovery means checking the data repo's commit history on GitHub.
 
 **Birthdays don't have years.** They're `MM-DD` only. If you need to remember the year someone was born, put it in the name ("Mom (1958)") — the app won't help with age math.
 
 **The cog button is for the rare stuff.** Export, import, clear. It sits in the bottom-right corner intentionally muted because you shouldn't be reaching for it often. Day-to-day adding/editing happens in the hamburger menu and the day's action panel.
+
+## Running your own proxy
+
+If you fork this and want subscribed calendars to work through the proxy, you need your own Worker — mine only answers requests from my origin. It takes about five minutes:
+
+1. Create a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+2. Go to **Workers & Pages → Create → Hello World**.
+3. Replace the starter code with the contents of [`cal-proxy/worker.js`](cal-proxy/worker.js).
+4. Set `ALLOWED_ORIGINS` to your own Pages origin — scheme and host only, no path, no trailing slash. E.g. `https://yourname.github.io`, not `https://yourname.github.io/parent-schedule/`.
+5. Deploy.
+6. Set `CORS_PROXY_BASE` in `index.html` to your Worker URL, keeping the `?url=` on the end: `https://<your-worker>.<your-subdomain>.workers.dev/?url=`.
+
+The Workers free tier (100k requests/day) is way more than enough for a handful of calendar feeds.
 
 ## How it's built
 
