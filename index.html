@@ -1455,6 +1455,7 @@
   const SUBS_KEY = 'family-time-subscriptions';
   const SUB_CACHE_KEY = 'family-time-sub-cache';
   const CORS_KEY = 'family-time-use-cors-proxy';
+  const CORS_PROXY_BASE = 'https://cal-proxy.noreplyforlogan.workers.dev/?url=';
 
   const MONTHS = ['January','February','March','April','May','June',
                   'July','August','September','October','November','December'];
@@ -1685,7 +1686,7 @@
     } catch (directErr) {
       if (useCorsProxy) {
         try {
-          const proxyUrl = `https://corsproxy.io/?url=${encodeURIComponent(sub.url)}`;
+          const proxyUrl = `${CORS_PROXY_BASE}${encodeURIComponent(sub.url)}`;
           const proxyRes = await fetch(proxyUrl);
           if (!proxyRes.ok) throw new Error(`Proxy HTTP ${proxyRes.status}`);
           text = await proxyRes.text();
